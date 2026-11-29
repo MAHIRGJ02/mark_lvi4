@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F.A.I.T.H.</title>
+<style>
+:root{--fg:#1f2937;--acc:#0ea5e9;--card:#ffffffcc;--bd:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f7f5ef,#dbeafe);color:var(--fg);font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:14px 18px;font-weight:700;letter-spacing:.12em;color:#0369a1}
+.chips{display:flex;gap:8px;padding:0 16px 8px;flex-wrap:wrap}
+.chips button{background:#fff;color:var(--fg);border:1px solid var(--bd);font-weight:500;padding:8px 12px;border-radius:999px;cursor:pointer}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:80%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;line-height:1.45;border:1px solid var(--bd)}
+.user{align-self:flex-end;background:#bae6fd}.model{align-self:flex-start;background:var(--card)}.err{color:#b91c1c}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--bd);background:#ffffff99}
+input{flex:1;padding:12px;border-radius:10px;border:1px solid var(--bd);font-size:16px}
+form button{padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+</style></head><body>
+<header>F.A.I.T.H.</header>
+<div class="chips">
+  <button data-q="open chrome">🌐 Open Chrome</button>
+  <button data-q="open vscode">💻 Open VS Code</button>
+  <button data-q="search google for Python AI">🔎 Google Search</button>
+</div>
+<div id="log"></div>
+<form id="f"><input id="t" placeholder="Ask anything, or try “search google for …”" autocomplete="off" required><button>Send</button></form>
+<script>
+const log=document.getElementById('log'),hist=[];let pw=sessionStorage.getItem('pw')||'';
+function add(c,t){const d=document.createElement('div');d.className='m '+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+add('model','Hello! I am F.A.I.T.H. I can chat, open Google / VS Code for the Web, or search Google.');
+async function send(text){
+  add('user',text);hist.push({role:'user',text});const w=add('model','…');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:hist,password:pw})});
+    const raw=await r.text();let d=null;try{d=JSON.parse(raw)}catch(e){}
+    if(r.status===401){hist.pop();pw=prompt('Password:')||'';sessionStorage.setItem('pw',pw);w.textContent='Password required — please send again.';w.classList.add('err');return}
+    if(!d)throw new Error('Server returned HTTP '+r.status+' (not JSON). The /api/chat function is not deployed or crashed — check Vercel → Logs.');
+    if(!r.ok||!d.reply)throw new Error(d.error||('HTTP '+r.status));
+    w.textContent=d.reply;hist.push({role:'model',text:d.reply});
+    if(d.open_url)window.open(d.open_url,'_blank','noopener');
+  }catch(x){hist.pop();w.textContent=x.message;w.classList.add('err')}
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const i=document.getElementById('t'),v=i.value.trim();i.value='';if(v)send(v)};
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>send(b.dataset.q));
+</script></body></html>
