@@ -1,0 +1,4 @@
+# Vercel (web) dependencies only. Desktop packages (PyQt6, sounddevice,
+# SpeechRecognition...) live in requirements-desktop.txt and cannot run on Vercel.
+fastapi>=0.110,<1
+httpx>=0.27,<1
